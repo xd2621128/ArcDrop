@@ -27,3 +27,6 @@ xcuserdata/
 # Local environment
 .env
 *.local
+
+# Packaged artifacts
+dist/
