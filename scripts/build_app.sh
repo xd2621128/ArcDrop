@@ -78,8 +78,9 @@ if [[ "$INSTALL" == true ]]; then
   pkill -x ArcDrop || true
   rm -rf "$INSTALL_APP"
   cp -R "$APP_BUNDLE" "$INSTALL_APP"
+  rm -rf "$APP_BUNDLE"
   touch "$INSTALL_APP"
-  echo "Installed: $INSTALL_APP"
+  echo "Installed: $INSTALL_APP (removed duplicate bundle from dist/)"
 else
   echo "Packaged: $APP_BUNDLE"
 fi
