@@ -27,6 +27,16 @@ swift test
 
 首次使用全局文件拖拽监听时，请在 **系统设置 → 隐私与安全性 → 辅助功能** 中授权 `ArcDrop`；如需自动同步 Finder「个人收藏」，可在菜单栏点击引导开启 **完全磁盘访问**，或直接点击 **「选择自定义根目录…」**。
 
+### 避免每次重装掉权限（推荐）
+
+`./scripts/build_app.sh` 默认会自动按以下顺序查找固定签名证书：
+1. 环境变量 `CODESIGN_IDENTITY`
+2. 钥匙串中名为 `ArcDrop Local` 的自签名代码签名证书
+3. 本机已有的 `Apple Development:` 证书
+4. 回退到 ad-hoc 临时签名（`-`）
+
+在 **钥匙串访问 → 证书助理 → 创建证书** 中新建一个名称为 `ArcDrop Local`、证书类型为 **代码签名（Code Signing）** 的证书后，再运行 `./scripts/build_app.sh --install` 即可永久保留授权。
+
 ## 文档
 
 - 详细架构与交互设计规范见 [docs/DESIGN.md](docs/DESIGN.md)。

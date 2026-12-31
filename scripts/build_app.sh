@@ -70,8 +70,27 @@ cat > "$CONTENTS_DIR/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-echo "Ad-hoc signing $APP_BUNDLE..."
-codesign --force --deep --sign - "$APP_BUNDLE"
+# 优先使用固定签名证书，避免每次重装导致辅助功能 / 完全磁盘访问权限失效
+SIGN_IDENTITY="${CODESIGN_IDENTITY:-}"
+if [[ -z "$SIGN_IDENTITY" ]]; then
+  if security find-identity -v -p codesigning 2>/dev/null | grep -q '"ArcDrop Local"'; then
+    SIGN_IDENTITY="ArcDrop Local"
+  else
+    DEV_ID="$(security find-identity -v -p codesigning 2>/dev/null | sed -n 's/.*"\(Apple Development:[^"]*\)".*/\1/p' | head -n 1 || true)"
+    if [[ -n "$DEV_ID" ]]; then
+      SIGN_IDENTITY="$DEV_ID"
+    else
+      SIGN_IDENTITY="-"
+    fi
+  fi
+fi
+
+if [[ "$SIGN_IDENTITY" == "-" ]]; then
+  echo "Signing $APP_BUNDLE (ad-hoc). Tip: create a self-signed 'ArcDrop Local' code signing cert in Keychain Access to keep TCC permissions across rebuilds."
+else
+  echo "Signing $APP_BUNDLE with identity: $SIGN_IDENTITY"
+fi
+codesign --force --deep --sign "$SIGN_IDENTITY" "$APP_BUNDLE"
 
 if [[ "$INSTALL" == true ]]; then
   echo "Installing to $INSTALL_APP..."
