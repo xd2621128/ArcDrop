@@ -1,10 +1,12 @@
 import SwiftUI
 import AppKit
+import ServiceManagement
 import ArcDropCore
 
 @MainActor
 final class AppController: ObservableObject {
     @Published var isAccessibilityGranted: Bool = DragMonitor.isAccessibilityTrusted
+    @Published var launchAtLogin: Bool = (SMAppService.mainApp.status == .enabled)
     @Published var favoritesStatus: FavoritesStatus = .fallback
     @Published var lastMoveRecord: MoveRecord?
     @Published var rootCount: Int = 0
@@ -42,6 +44,25 @@ final class AppController: ObservableObject {
 
     func refreshStatus() {
         isAccessibilityGranted = DragMonitor.isAccessibilityTrusted
+        launchAtLogin = (SMAppService.mainApp.status == .enabled)
+    }
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            if enabled {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+        } catch {
+            NSSound.beep()
+        }
+        let status = SMAppService.mainApp.status
+        launchAtLogin = (status == .enabled)
+        if status == .requiresApproval,
+           let url = URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     func reloadRoots() {
@@ -193,6 +214,13 @@ struct ArcDropApp: App {
                 }
                 .keyboardShortcut("z", modifiers: [.command])
             }
+
+            Divider()
+
+            Toggle("开机自动启动", isOn: Binding(
+                get: { controller.launchAtLogin },
+                set: { controller.setLaunchAtLogin($0) }
+            ))
 
             Divider()
 
